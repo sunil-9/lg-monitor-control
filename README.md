@@ -121,6 +121,10 @@ Each control was changed on this monitor and read back to check that it took eff
 | FreeSync | Only shows on or off; the monitor ignores changes |
 | Input | Not seen working yet |
 
+**FreeSync and G-SYNC:** LG lists this monitor as both AMD FreeSync Premium and NVIDIA
+G-SYNC Compatible. They use the same setting, which the monitor's menu calls FreeSync,
+so leave it on to use G-SYNC with an NVIDIA card.
+
 ### Other monitors
 
 No other monitor has been tested. Brightness, contrast and volume are standard
