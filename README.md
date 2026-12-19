@@ -6,8 +6,8 @@ stabilizer, volume and colour.
 
 It talks to the monitor over the normal video cable (DDC/CI), using `ddcutil`.
 
-**Tested and working on:** LG UltraGear 34-inch, 3440 × 1440, 160 Hz, model code
-`WK95U`. See [what was tested](#tested-monitor).
+**Tested and working on:** LG UltraGear **34GN850-B** (34-inch, 3440 × 1440, 160 Hz).
+See [what was tested](#tested-monitor).
 
 **The app**
 
@@ -103,8 +103,8 @@ yet. Use the button on the monitor.
 
 ## Tested monitor
 
-- **Monitor:** LG UltraGear, 34-inch, 3440 × 1440, 160 Hz, made in 2021
-- **Model code:** `WK95U`
+- **Monitor:** LG UltraGear 34GN850-B, 34-inch, 3440 × 1440, 160 Hz, made in 2021
+- **Model code it reports:** `WK95U`
 - **Connected by:** DisplayPort, to an NVIDIA graphics card
 - **System:** Ubuntu 22.04 with GNOME 42
 
