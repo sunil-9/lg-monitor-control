@@ -1,0 +1,10 @@
+#!/bin/sh
+# Gives access to the monitor right away, without a restart.
+set -e
+if [ "$1" = configure ]; then
+    modprobe i2c-dev 2>/dev/null || true
+    if [ -d /run/udev ]; then
+        udevadm control --reload || true
+        udevadm trigger --subsystem-match=i2c-dev || true
+    fi
+fi

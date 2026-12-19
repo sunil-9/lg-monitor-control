@@ -92,8 +92,8 @@ class Monitor:
         displays = parse_detect(out)
         if not displays:
             raise DdcError(
-                "No monitor answered. Check that DDC/CI is on in the monitor's own menu and "
-                "that your user is in the i2c group." + (f"\n\n{err}" if err else ""))
+                "No monitor answered. Check that DDC/CI is on in the monitor's own menu."
+                + (f"\n\n{err}" if err else ""))
         # GSM is LG's maker code.
         bus, _, model = next((d for d in displays if d[1] == "GSM"), displays[0])
         return cls(bus, model)

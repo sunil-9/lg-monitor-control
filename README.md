@@ -14,21 +14,21 @@ The window follows your desktop's light or dark theme.
 
 ## Install
 
-    sudo apt install git
-    git clone https://github.com/sunil-9/lg-monitor-control.git
-    cd lg-monitor-control
-    ./install.sh
-
-The script checks for the tools the app needs, installs the missing ones, builds
-and installs the app, and gives your user access to the monitor. It asks for your
-password. If it tells you to restart, do that before opening the app.
+    sudo wget -O /etc/apt/sources.list.d/lg-monitor-control.sources https://sunil-9.github.io/lg-monitor-control/lg-monitor-control.sources
+    sudo apt update
+    sudo apt install lg-monitor-control
 
 Then open **Monitor Control** from the apps menu.
 
+The first command tells apt where to find the app, so each computer needs it only
+once. New versions then arrive with your other updates.
+
 It needs Ubuntu 22.04 or newer, or Debian 12 or newer.
 
-To update, run `git pull` and `./install.sh` again. To remove it, run
-`sudo apt remove lg-monitor-control`.
+To remove it:
+
+    sudo apt remove lg-monitor-control
+    sudo rm /etc/apt/sources.list.d/lg-monitor-control.sources
 
 ## Top bar menu
 
@@ -91,6 +91,9 @@ Turn on DDC/CI in the monitor's own menu and check that `ddcutil detect` lists i
 
     python3 src/main.py          # run without installing
     python3 -m pytest tests
-    ./build-deb.sh
+    ./install.sh                 # build from this folder and install
+
+To release, raise the version in `build-deb.sh` and push to `main`. GitHub then
+tests, builds, signs and publishes the package to the apt repository.
 
 This project is not connected to LG. Licensed under the MIT licence.
