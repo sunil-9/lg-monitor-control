@@ -1,59 +1,102 @@
 # Monitor Control
 
-Controls an LG UltraGear monitor from Linux: picture mode, brightness,
-contrast, sharpness, response time, black stabilizer, volume, mute, colour and
-input. It talks to the monitor over the normal video cable (DDC/CI), using
-`ddcutil`.
+Control an LG UltraGear monitor from Linux, without reaching for the button under
+the screen: brightness, contrast, sharpness, picture mode, response time, black
+stabilizer, volume and colour.
+
+It talks to the monitor over the normal video cable (DDC/CI), using `ddcutil`.
+
+**The app**
 
 <p>
   <img src="docs/screenshot-dark.png" width="400" alt="Monitor Control with the dark desktop theme, showing the picture, gaming, sound, colour and input controls">
   <img src="docs/screenshot-light.png" width="400" alt="The same window with the light desktop theme">
 </p>
 
-The window follows your desktop's light or dark theme.
+**The top bar menu**
+
+<img src="docs/screenshot-top-bar.png" width="280" alt="The top bar menu, with the monitor's name, a brightness slider, Settings and Reload">
 
 ## Install
 
-    sudo wget -O /etc/apt/sources.list.d/lg-monitor-control.sources https://sunil-9.github.io/lg-monitor-control/lg-monitor-control.sources
+You need Ubuntu 22.04 or newer, or Debian 12 or newer.
+
+1. Tell apt where to find the app. Each computer needs this only once.
+
+       sudo wget -O /etc/apt/sources.list.d/lg-monitor-control.sources https://sunil-9.github.io/lg-monitor-control/lg-monitor-control.sources
+
+2. Install it:
+
+       sudo apt update
+       sudo apt install lg-monitor-control
+
+3. Open **Monitor Control** from the apps menu.
+
+### Add the top bar menu
+
+This is optional and needs GNOME 42, the version in Ubuntu 22.04.
+
+1. Log out and in again, so that GNOME finds the menu.
+2. Turn it on:
+
+       gnome-extensions enable lg-monitor-control@sunil-9.github.io
+
+To turn it off, use `disable` in place of `enable`.
+
+### Update
+
+New versions arrive with your other updates. To get one right away:
+
     sudo apt update
     sudo apt install lg-monitor-control
 
-Then open **Monitor Control** from the apps menu.
-
-The first command tells apt where to find the app, so each computer needs it only
-once. New versions then arrive with your other updates.
-
-It needs Ubuntu 22.04 or newer, or Debian 12 or newer.
-
-To remove it:
+### Remove
 
     sudo apt remove lg-monitor-control
     sudo rm /etc/apt/sources.list.d/lg-monitor-control.sources
 
-## Top bar menu
+## Use
 
-<img src="docs/screenshot-top-bar.png" width="232" alt="The top bar menu, with the monitor's name, a brightness slider, Settings and Reload">
+**In the app**, a change takes effect as you make it. Each picture mode keeps its own
+brightness, contrast and colours, so those change when you pick another mode. The
+button at the top left reads everything from the monitor again. The window follows
+your desktop's light or dark theme.
 
-Puts a brightness slider in the GNOME top bar. Settings opens the app, and Reload
-reads the brightness again. It needs GNOME 42, the version in Ubuntu 22.04.
+**In the top bar menu**, drag the slider to change the brightness. Settings opens the
+app, and Reload reads the brightness again.
 
-The app installs it turned off. Log out and in once after installing, then run:
+**In a terminal:**
 
-    gnome-extensions enable lg-monitor-control@sunil-9.github.io
+| Command | What it does |
+|---|---|
+| `lg-monitor-control status` | Shows the current settings |
+| `lg-monitor-control brightness 40` | Sets the brightness to 40 |
+| `lg-monitor-control brightness +10` | Raises it by 10; `-10` lowers it |
+| `lg-monitor-control volume 40` | Sets the volume |
+| `lg-monitor-control mute toggle` | Turns mute on or off |
+| `lg-monitor-control mode "Gamer 1"` | Picks a picture mode |
+| `lg-monitor-control response-time Fast` | Picks a response time |
+| `lg-monitor-control black-stabilizer +5` | Raises the black stabilizer |
 
-Use `disable` in place of `enable` to take it away again.
+`contrast` and `sharpness` work like `brightness`. To change a setting with a key,
+add one of these commands as a custom shortcut in your desktop's keyboard settings.
 
-## Command line
+## If something doesn't work
 
-Useful for keyboard shortcuts:
+**The app can't find the monitor.** Turn on DDC/CI in the monitor's own menu. Then run
+`sudo ddcutil detect`. If that lists the monitor but the app still can't find it, give
+your user access and restart the computer:
 
-    lg-monitor-control status
-    lg-monitor-control brightness +10
-    lg-monitor-control volume 40
-    lg-monitor-control mute toggle
-    lg-monitor-control mode "Gamer 1"
-    lg-monitor-control response-time Fast
-    lg-monitor-control black-stabilizer +5
+    sudo usermod -aG i2c $USER
+
+**The top bar menu doesn't appear.** Check that `gnome-shell --version` says 42, then log
+out and in and run the `gnome-extensions enable` command again.
+
+**FreeSync can't be changed.** The tested monitor ignores that command, so the app only
+shows whether it is on. Use the monitor's own menu.
+
+**The input doesn't switch.** Switching has not been seen working on the tested monitor
+yet. Use the button on the monitor.
 
 ## Which monitors work
 
@@ -80,12 +123,7 @@ Response time, `0xF7`: 0 is Off, 1 is Faster, 2 is Fast and 3 is Normal.
 Black stabilizer, `0xF9`: the monitor reports 0 to 100 but must be sent 0 to 20,
 so send 10 to get 50. It ignores higher numbers.
 
-FreeSync, `0xF8`: the app shows whether it is on but can't change it. The tested
-monitor ignores the command, so use the monitor's own menu.
-
-### If it can't find the monitor
-
-Turn on DDC/CI in the monitor's own menu and check that `ddcutil detect` lists it.
+FreeSync, `0xF8`: 1 is on and 0 is off. It can only be read.
 
 ## Development
 
