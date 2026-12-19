@@ -6,6 +6,9 @@ stabilizer, volume and colour.
 
 It talks to the monitor over the normal video cable (DDC/CI), using `ddcutil`.
 
+**Tested and working on:** LG UltraGear 34-inch, 3440 × 1440, 160 Hz, model code
+`WK95U`. See [what was tested](#tested-monitor).
+
 **The app**
 
 <p>
@@ -98,12 +101,37 @@ shows whether it is on. Use the monitor's own menu.
 **The input doesn't switch.** Switching has not been seen working on the tested monitor
 yet. Use the button on the monitor.
 
-## Which monitors work
+## Tested monitor
 
-It is tested with one LG UltraGear (model code WK95U). Brightness, contrast and
-volume are standard controls and may work on other monitors. The picture modes,
-inputs and colour temperatures are the ones that monitor offers; the lists are at
-the top of `src/ddc.py`.
+- **Monitor:** LG UltraGear, 34-inch, 3440 × 1440, 160 Hz, made in 2021
+- **Model code:** `WK95U`
+- **Connected by:** DisplayPort, to an NVIDIA graphics card
+- **System:** Ubuntu 22.04 with GNOME 42
+
+Each control was changed on this monitor and read back to check that it took effect:
+
+| Control | Result |
+|---|---|
+| Brightness, contrast, sharpness | Works |
+| Picture mode | Works, all 8 modes |
+| Response time | Works, all 4 settings |
+| Black stabilizer | Works |
+| Volume, mute | Works |
+| Colour temperature, red, green, blue | Works |
+| FreeSync | Only shows on or off; the monitor ignores changes |
+| Input | Not seen working yet |
+
+### Other monitors
+
+No other monitor has been tested. Brightness, contrast and volume are standard
+controls, so they may work on other monitors, including other brands. The picture
+modes, response times, inputs and colour temperatures are the ones this monitor
+offers; the lists are at the top of `src/ddc.py`.
+
+To see your monitor's model code, run `ddcutil capabilities | grep Model`. If you try
+the app on another monitor, please
+[open an issue](https://github.com/sunil-9/lg-monitor-control/issues) and say what
+worked.
 
 ### LG's own controls
 
