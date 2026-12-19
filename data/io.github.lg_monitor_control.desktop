@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Monitor Control
-Comment=Change monitor brightness, volume, colour and input
+Comment=Change monitor picture mode, brightness, volume, colour and input
 Exec=lg-monitor-control
 Icon=io.github.lg_monitor_control
 Terminal=false

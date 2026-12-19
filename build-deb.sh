@@ -2,7 +2,7 @@
 # Builds dist/lg-monitor-control_<version>_all.deb
 set -eu
 cd "$(dirname "$0")"
-version=1.0.0
+version=1.1.0
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 755 "$root"
@@ -18,11 +18,12 @@ Version: $version
 Section: utils
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.8), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, ddcutil (>= 1.2)
+Depends: python3 (>= 3.8), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, ddcutil (>= 1.2), i2c-tools
 Maintainer: Local build <root@localhost>
 Description: Control an LG monitor from the desktop
- Changes brightness, contrast, sharpness, volume, colour and input of an LG
- UltraGear monitor over DDC/CI, from a window or the command line.
+ Changes picture mode, brightness, contrast, sharpness, volume, colour and
+ input of an LG UltraGear monitor over DDC/CI, from a window or the command line.
 CONTROL
 mkdir -p dist
+rm -f dist/lg-monitor-control_*_all.deb
 dpkg-deb --root-owner-group --build "$root" "dist/lg-monitor-control_${version}_all.deb"

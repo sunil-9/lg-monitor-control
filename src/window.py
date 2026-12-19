@@ -26,6 +26,7 @@ class Window(Adw.ApplicationWindow):
 
         page = Adw.PreferencesPage()
         page.add(self.group("Picture", [
+            self.choice(ddc.PICTURE_MODE, "Picture mode", ddc.PICTURE_MODES, self.pick_mode),
             self.slider(ddc.BRIGHTNESS, "Brightness", "display-brightness-symbolic"),
             self.slider(ddc.CONTRAST, "Contrast"),
             self.slider(ddc.SHARPNESS, "Sharpness"),
@@ -132,6 +133,12 @@ class Window(Adw.ApplicationWindow):
     def reload(self):
         self.stack.set_visible_child_name("controls")
         self.worker.refresh(self.rows)
+
+    def pick_mode(self, row, value, _name):
+        row.current = value
+        self.send(ddc.PICTURE_MODE, value)
+        # Every mode keeps its own brightness, colours and so on.
+        self.worker.refresh(code for code in self.rows if code != ddc.PICTURE_MODE)
 
     def pick_preset(self, row, value, _name):
         row.current = value

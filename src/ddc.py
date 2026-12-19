@@ -13,14 +13,18 @@ BRIGHTNESS, CONTRAST, SHARPNESS = 0x10, 0x12, 0x87
 VOLUME, MUTE = 0x62, 0x8D
 INPUT, COLOR_PRESET = 0x60, 0x14
 RED, GREEN, BLUE = 0x16, 0x18, 0x1A
+PICTURE_MODE = 0x15  # LG's own control, not part of the DDC/CI standard
 
 MUTED, UNMUTED = 1, 2
 # The values this monitor (LG UltraGear, model WK95U) lists in its capabilities.
 INPUTS = [(0x0F, "DisplayPort 1"), (0x10, "DisplayPort 2"), (0x11, "HDMI 1"), (0x12, "HDMI 2")]
+PICTURE_MODES = [(0x2D, "Gamer 1"), (0x2E, "Gamer 2"), (0x1E, "FPS"), (0x1F, "RTS"),
+                 (0x31, "Vivid"), (0x01, "Reader"), (0x27, "HDR Effect"), (0x0F, "sRGB")]
 COLOR_PRESETS = [(0x05, "6500 K (warm)"), (0x08, "9300 K (cool)"), (0x0B, "Custom")]
 
 ATTEMPTS = 3
 RETRY_DELAY = 0.15
+MODE_DELAY = 1.0  # a new picture mode takes the monitor about a second
 
 
 class DdcError(Exception):
@@ -35,6 +39,17 @@ def _ddcutil(*args):
     except subprocess.TimeoutExpired:
         raise DdcError("The monitor did not answer in time.")
     return done.returncode, done.stdout, (done.stderr or done.stdout).strip()
+
+
+def write_options(version_text, code):
+    """Return the options this ddcutil version needs to set a control."""
+    major = re.search(r"ddcutil (\d+)", version_text)
+    modern = bool(major) and int(major[1]) >= 2
+    # We read every value back ourselves. Version 2 rejects --noverify.
+    options = [] if modern else ["--noverify"]
+    if code == PICTURE_MODE:  # ddcutil does not know this control
+        options.append("--permit-unknown-feature" if modern else "--force")
+    return options
 
 
 def parse_detect(text):
@@ -63,6 +78,7 @@ def parse_getvcp(text):
 class Monitor:
     def __init__(self, bus, model):
         self.bus, self.model = bus, model
+        self._version = None
 
     @classmethod
     def find(cls):
@@ -88,8 +104,10 @@ class Monitor:
         raise DdcError(f"Could not read control {code:02X}. {error}".strip())
 
     def write(self, code, value):
-        status, _, error = _ddcutil(
-            "--bus", str(self.bus), "--noverify", "setvcp", f"{code:02x}", str(value))
+        if self._version is None:
+            self._version = _ddcutil("--version")[1]
+        status, _, error = _ddcutil("--bus", str(self.bus), *write_options(self._version, code),
+                                    "setvcp", f"{code:02x}", str(value))
         if status:
             raise DdcError(f"Could not change control {code:02X}. {error}".strip())
 
@@ -104,6 +122,8 @@ class Monitor:
                 time.sleep(RETRY_DELAY)
             try:
                 self.write(code, value)
+                if code == PICTURE_MODE:
+                    time.sleep(MODE_DELAY)
                 if superseded():
                     return value
                 actual = self.read(code)[0]

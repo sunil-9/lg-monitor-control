@@ -19,12 +19,16 @@ class FakeMonitor:
     """Stands in for ddcutil. `drop` writes and `fail` reads are lost first."""
 
     def __init__(self, drop=0, fail=0):
-        self.values, self.drop, self.fail, self.writes = {0x10: 25, 0x8D: 2}, drop, fail, []
+        self.values, self.drop, self.fail, self.writes = {0x10: 25, 0x8D: 2, 0x15: 0x2D}, drop, fail, []
 
     def __call__(self, *args):
         if args[0] == "detect":
             return 0, DETECT, ""
+        if args[0] == "--version":
+            return 0, "ddcutil 1.2.2\n", ""
         if "setvcp" in args:
+            if int(args[-2], 16) == 0x15 and "--force" not in args:
+                return 1, "", "Unrecognized VCP feature code: 0x15"
             code, value = int(args[-2], 16), int(args[-1])
             self.writes.append((code, value))
             if self.drop:
@@ -36,6 +40,8 @@ class FakeMonitor:
             self.fail -= 1
             return 1, "VCP 10 ERR\n", "DDC communication failed"
         code = int(args[-2], 16)
+        if code == 0x15:
+            return 0, f"VCP 15 CNC x00 xff x00 x{self.values[code]:02x}\n", ""
         if code == 0x8D:
             return 0, f"VCP 8D SNC x{self.values[code]:02x}\n", ""
         return 0, f"VCP {code:02X} C {self.values[code]} 100\n", ""
@@ -47,6 +53,7 @@ def fake(monkeypatch):
         monitor = FakeMonitor(**kwargs)
         monkeypatch.setattr(ddc, "_ddcutil", monitor)
         monkeypatch.setattr(ddc, "RETRY_DELAY", 0)
+        monkeypatch.setattr(ddc, "MODE_DELAY", 0)
         return monitor
     return install
 
@@ -102,3 +109,24 @@ def test_cli_mute_and_bad_value(fake):
     assert cli.main(["mute", "toggle"]) == 0 and monitor.values[0x8D] == ddc.MUTED
     assert cli.main(["mute", "toggle"]) == 0 and monitor.values[0x8D] == ddc.UNMUTED
     assert cli.main(["brightness", "loud"]) == 1
+
+
+@pytest.mark.parametrize("text, value", [("FPS", 0x1E), ("gamer2", 0x2E), ("hdr effect", 0x27), ("sRGB", 0x0F)])
+def test_cli_picture_mode(fake, text, value):
+    monitor = fake()
+    assert cli.main(["mode", text]) == 0
+    assert monitor.values[0x15] == value
+
+
+def test_cli_unknown_picture_mode_changes_nothing(fake, capsys):
+    monitor = fake()
+    assert cli.main(["mode", "Cinema"]) == 1
+    assert monitor.writes == [] and "Gamer 1" in capsys.readouterr().err
+
+
+def test_write_options_follow_the_ddcutil_version():
+    old, new = "ddcutil 1.4.1\n", "ddcutil 2.2.0-dev\n"
+    assert ddc.write_options(old, ddc.BRIGHTNESS) == ["--noverify"]
+    assert ddc.write_options(old, ddc.PICTURE_MODE) == ["--noverify", "--force"]
+    assert ddc.write_options(new, ddc.BRIGHTNESS) == []
+    assert ddc.write_options(new, ddc.PICTURE_MODE) == ["--permit-unknown-feature"]
