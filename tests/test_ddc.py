@@ -19,7 +19,7 @@ class FakeMonitor:
     """Stands in for ddcutil. `drop` writes and `fail` reads are lost first."""
 
     def __init__(self, drop=0, fail=0):
-        self.values, self.drop, self.fail, self.writes = {0x10: 25, 0x8D: 2, 0x15: 0x2D}, drop, fail, []
+        self.values, self.drop, self.fail, self.writes = {0x10: 25, 0x8D: 2, 0x15: 0x2D, 0xF7: 1, 0xF8: 1, 0xF9: 45}, drop, fail, []
 
     def __call__(self, *args):
         if args[0] == "detect":
@@ -27,21 +27,23 @@ class FakeMonitor:
         if args[0] == "--version":
             return 0, "ddcutil 1.2.2\n", ""
         if "setvcp" in args:
-            if int(args[-2], 16) == 0x15 and "--force" not in args:
-                return 1, "", "Unrecognized VCP feature code: 0x15"
+            if int(args[-2], 16) in ddc.LG_CONTROLS and "--force" not in args:
+                return 1, "", "Unrecognized VCP feature code"
             code, value = int(args[-2], 16), int(args[-1])
             self.writes.append((code, value))
             if self.drop:
                 self.drop -= 1
-            else:
+            elif code != 0xF9:
                 self.values[code] = value
+            elif value <= 20:  # the real monitor ignores anything higher
+                self.values[code] = value * 5
             return 0, "", ""
         if self.fail:
             self.fail -= 1
             return 1, "VCP 10 ERR\n", "DDC communication failed"
         code = int(args[-2], 16)
-        if code == 0x15:
-            return 0, f"VCP 15 CNC x00 xff x00 x{self.values[code]:02x}\n", ""
+        if code in (0x15, 0xF7, 0xF8, 0xF9):
+            return 0, f"VCP {code:02X} CNC x00 xff x00 x{self.values[code]:02x}\n", ""
         if code == 0x8D:
             return 0, f"VCP 8D SNC x{self.values[code]:02x}\n", ""
         return 0, f"VCP {code:02X} C {self.values[code]} 100\n", ""
@@ -130,3 +132,16 @@ def test_write_options_follow_the_ddcutil_version():
     assert ddc.write_options(old, ddc.PICTURE_MODE) == ["--noverify", "--force"]
     assert ddc.write_options(new, ddc.BRIGHTNESS) == []
     assert ddc.write_options(new, ddc.PICTURE_MODE) == ["--permit-unknown-feature"]
+
+
+@pytest.mark.parametrize("text, sent, level", [("60", 12, 60), ("+5", 10, 50), ("48", 10, 50), ("100", 20, 100)])
+def test_black_stabilizer_is_written_in_steps_of_five(fake, text, sent, level):
+    monitor = fake()
+    assert cli.main(["black-stabilizer", text]) == 0
+    assert monitor.writes == [(0xF9, sent)] and monitor.values[0xF9] == level
+
+
+def test_response_time_uses_lg_order(fake):
+    monitor = fake()
+    assert cli.main(["response-time", "normal"]) == 0
+    assert monitor.values[0xF7] == 3

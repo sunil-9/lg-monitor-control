@@ -1,8 +1,16 @@
 # Monitor Control
 
 Controls an LG UltraGear monitor from Linux: picture mode, brightness,
-contrast, sharpness, volume, mute, colour and input. It talks to the monitor
-over the normal video cable (DDC/CI), using `ddcutil`.
+contrast, sharpness, response time, black stabilizer, volume, mute, colour and
+input. It talks to the monitor over the normal video cable (DDC/CI), using
+`ddcutil`.
+
+<p>
+  <img src="docs/screenshot-dark.png" width="400" alt="Monitor Control with the dark desktop theme, showing the picture, gaming, sound, colour and input controls">
+  <img src="docs/screenshot-light.png" width="400" alt="The same window with the light desktop theme">
+</p>
+
+The window follows your desktop's light or dark theme.
 
 ## Install
 
@@ -31,6 +39,8 @@ Useful for keyboard shortcuts:
     lg-monitor-control volume 40
     lg-monitor-control mute toggle
     lg-monitor-control mode "Gamer 1"
+    lg-monitor-control response-time Fast
+    lg-monitor-control black-stabilizer +5
 
 ## Which monitors work
 
@@ -39,7 +49,11 @@ volume are standard controls and may work on other monitors. The picture modes,
 inputs and colour temperatures are the ones that monitor offers; the lists are at
 the top of `src/ddc.py`.
 
-Picture modes use LG's own control `0x15`:
+### LG's own controls
+
+These are not part of the DDC/CI standard.
+
+Picture mode, `0x15`:
 
 | Mode | Value | Mode | Value |
 |---|---|---|---|
@@ -48,8 +62,17 @@ Picture modes use LG's own control `0x15`:
 | FPS | `0x1E` | HDR Effect | `0x27` |
 | RTS | `0x1F` | sRGB | `0x0F` |
 
-If the app can't find the monitor, turn on DDC/CI in the monitor's own menu and
-check that `ddcutil detect` lists it.
+Response time, `0xF7`: 0 is Off, 1 is Faster, 2 is Fast and 3 is Normal.
+
+Black stabilizer, `0xF9`: the monitor reports 0 to 100 but must be sent 0 to 20,
+so send 10 to get 50. It ignores higher numbers.
+
+FreeSync, `0xF8`: the app shows whether it is on but can't change it. The tested
+monitor ignores the command, so use the monitor's own menu.
+
+### If it can't find the monitor
+
+Turn on DDC/CI in the monitor's own menu and check that `ddcutil detect` lists it.
 
 ## Development
 

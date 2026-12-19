@@ -6,21 +6,24 @@ import sys
 import ddc
 
 LEVELS = {"brightness": ddc.BRIGHTNESS, "contrast": ddc.CONTRAST,
-          "sharpness": ddc.SHARPNESS, "volume": ddc.VOLUME}
+          "sharpness": ddc.SHARPNESS, "volume": ddc.VOLUME,
+          "black-stabilizer": ddc.BLACK_STABILIZER}
+CHOICES = {"mode": (ddc.PICTURE_MODE, ddc.PICTURE_MODES),
+           "response-time": (ddc.RESPONSE_TIME, ddc.RESPONSE_TIMES)}
 
 
-def mode_value(text):
-    """Find a picture mode by name, ignoring case and spaces."""
+def choice_value(options, text):
+    """Find an option by name, ignoring case and spaces."""
     wanted = text.replace(" ", "").lower()
-    for value, name in ddc.PICTURE_MODES:
+    for value, name in options:
         if name.replace(" ", "").lower() == wanted:
             return value
-    names = ", ".join(name for _, name in ddc.PICTURE_MODES)
-    raise ddc.DdcError(f'There is no picture mode "{text}". Use one of: {names}.')
+    names = ", ".join(name for _, name in options)
+    raise ddc.DdcError(f'There is no "{text}". Use one of: {names}.')
 
 
-def mode_name(value):
-    return dict(ddc.PICTURE_MODES).get(value, f"other ({value})")
+def choice_name(options, value):
+    return dict(options).get(value, f"other ({value})")
 
 
 def target(text, current, maximum):
@@ -37,9 +40,9 @@ def main(argv):
         description="Control the monitor. With no arguments, opens the window.",
         epilog="examples: lg-monitor-control brightness +10 | volume 40 | mute toggle | "
                "mode FPS | status")
-    parser.add_argument("control", choices=[*LEVELS, "mute", "mode", "status"])
+    parser.add_argument("control", choices=[*CHOICES, *LEVELS, "mute", "status"])
     parser.add_argument("value", nargs="?", 
-                        help="a number, +N, -N, on/off/toggle for mute, or a picture mode")
+                        help="a number, +N, -N, on/off/toggle for mute, or a name such as FPS")
     # "-10" must reach us as a value and not be taken for an option.
     if len(argv) == 2 and re.fullmatch(r"-\d+", argv[1]):
         argv = [argv[0], "--", argv[1]]
@@ -48,15 +51,19 @@ def main(argv):
         monitor = ddc.Monitor.find()
         if args.control == "status":
             print(f"{monitor.model} (i2c-{monitor.bus})")
-            print("mode:", mode_name(monitor.read(ddc.PICTURE_MODE)[0]))
+            for name, (code, options) in CHOICES.items():
+                print(f"{name}: {choice_name(options, monitor.read(code)[0])}")
             for name, code in LEVELS.items():
                 print(f"{name}: {monitor.read(code)[0]}")
             print("mute:", "on" if monitor.read(ddc.MUTE)[0] == ddc.MUTED else "off")
-        elif args.control == "mode":
+            print("freesync:", "on" if monitor.read(ddc.FREESYNC)[0] else "off")
+        elif args.control in CHOICES:
+            code, options = CHOICES[args.control]
             if args.value is None:
-                print(mode_name(monitor.read(ddc.PICTURE_MODE)[0]))
+                value = monitor.read(code)[0]
             else:
-                print(mode_name(monitor.set(ddc.PICTURE_MODE, mode_value(args.value))))
+                value = monitor.set(code, choice_value(options, args.value))
+            print(choice_name(options, value))
         elif args.control == "mute":
             muted = monitor.read(ddc.MUTE)[0] == ddc.MUTED
             if args.value not in (None, "on", "off", "toggle"):

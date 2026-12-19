@@ -13,16 +13,22 @@ BRIGHTNESS, CONTRAST, SHARPNESS = 0x10, 0x12, 0x87
 VOLUME, MUTE = 0x62, 0x8D
 INPUT, COLOR_PRESET = 0x60, 0x14
 RED, GREEN, BLUE = 0x16, 0x18, 0x1A
-PICTURE_MODE = 0x15  # LG's own control, not part of the DDC/CI standard
+# LG's own controls, not part of the DDC/CI standard. The monitor reports FreeSync
+# but ignores attempts to change it.
+PICTURE_MODE, RESPONSE_TIME, FREESYNC, BLACK_STABILIZER = 0x15, 0xF7, 0xF8, 0xF9
+LG_CONTROLS = {PICTURE_MODE, RESPONSE_TIME, BLACK_STABILIZER}
 
 MUTED, UNMUTED = 1, 2
 # The values this monitor (LG UltraGear, model WK95U) lists in its capabilities.
 INPUTS = [(0x0F, "DisplayPort 1"), (0x10, "DisplayPort 2"), (0x11, "HDMI 1"), (0x12, "HDMI 2")]
 PICTURE_MODES = [(0x2D, "Gamer 1"), (0x2E, "Gamer 2"), (0x1E, "FPS"), (0x1F, "RTS"),
                  (0x31, "Vivid"), (0x01, "Reader"), (0x27, "HDR Effect"), (0x0F, "sRGB")]
+RESPONSE_TIMES = [(0, "Off"), (3, "Normal"), (2, "Fast"), (1, "Faster")]
 COLOR_PRESETS = [(0x05, "6500 K (warm)"), (0x08, "9300 K (cool)"), (0x0B, "Custom")]
 
 ATTEMPTS = 3
+BLACK_STEP = 5  # black stabilizer reads as 0-100 but is written as 0-20
+
 RETRY_DELAY = 0.15
 MODE_DELAY = 1.0  # a new picture mode takes the monitor about a second
 
@@ -47,7 +53,7 @@ def write_options(version_text, code):
     modern = bool(major) and int(major[1]) >= 2
     # We read every value back ourselves. Version 2 rejects --noverify.
     options = [] if modern else ["--noverify"]
-    if code == PICTURE_MODE:  # ddcutil does not know this control
+    if code in LG_CONTROLS:  # ddcutil does not know these
         options.append("--permit-unknown-feature" if modern else "--force")
     return options
 
@@ -100,10 +106,12 @@ class Monitor:
             _, out, error = _ddcutil("--bus", str(self.bus), "getvcp", f"{code:02x}", "--terse")
             result = parse_getvcp(out)
             if result:
-                return result
+                return (result[0], 100) if code == BLACK_STABILIZER else result
         raise DdcError(f"Could not read control {code:02X}. {error}".strip())
 
     def write(self, code, value):
+        if code == BLACK_STABILIZER:
+            value //= BLACK_STEP
         if self._version is None:
             self._version = _ddcutil("--version")[1]
         status, _, error = _ddcutil("--bus", str(self.bus), *write_options(self._version, code),
@@ -116,6 +124,8 @@ class Monitor:
 
         Stops early when `superseded()` says a newer value is waiting.
         """
+        if code == BLACK_STABILIZER:
+            value = round(value / BLACK_STEP) * BLACK_STEP
         actual, error = None, None
         for attempt in range(ATTEMPTS):
             if attempt:

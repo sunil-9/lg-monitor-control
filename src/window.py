@@ -31,6 +31,12 @@ class Window(Adw.ApplicationWindow):
             self.slider(ddc.CONTRAST, "Contrast"),
             self.slider(ddc.SHARPNESS, "Sharpness"),
         ]))
+        page.add(self.group("Gaming", [
+            self.choice(ddc.RESPONSE_TIME, "Response time", ddc.RESPONSE_TIMES, self.pick_response),
+            self.slider(ddc.BLACK_STABILIZER, "Black stabilizer", step=ddc.BLACK_STEP,
+                        subtitle="Brightens dark scenes"),
+            self.freesync_row(),
+        ]))
         page.add(self.group("Sound", [
             self.slider(ddc.VOLUME, "Volume", "audio-volume-high-symbolic"),
             self.mute_row(),
@@ -74,9 +80,10 @@ class Window(Adw.ApplicationWindow):
         self.rows[code], self.show[code] = row, show
         return row
 
-    def slider(self, code, title, icon=None):
-        row = Adw.ActionRow(title=title, icon_name=icon)
-        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+    def slider(self, code, title, icon=None, step=1, subtitle=""):
+        row = Adw.ActionRow(title=title, icon_name=icon, subtitle=subtitle)
+        row.level = None
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, step)
         scale.set_size_request(300, -1)
         scale.set_draw_value(True)
         scale.set_value_pos(Gtk.PositionType.RIGHT)
@@ -85,19 +92,32 @@ class Window(Adw.ApplicationWindow):
         for controller in list(scale.observe_controllers()):
             if isinstance(controller, Gtk.EventControllerScroll):
                 scale.remove_controller(controller)
-        scale.connect("value-changed", lambda s: moved(round(s.get_value())))
+        scale.connect("value-changed", lambda s: moved(round(s.get_value() / step) * step))
         row.add_suffix(scale)
 
         def moved(value):
+            if value != scale.get_value():
+                scale.set_value(value)  # jump to the nearest step; calls us again
+                return
+            if value == row.level:
+                return
+            row.level = value
             self.send(code, value)
             if code in (ddc.RED, ddc.GREEN, ddc.BLUE) and not self.loading:
                 # The monitor switches to its custom preset by itself.
                 self.worker.refresh([ddc.COLOR_PRESET])
 
         def show(value, maximum):
+            row.level = value
             scale.set_range(0, maximum or 100)
             scale.set_value(value)
         return self.register(code, row, show)
+
+    def freesync_row(self):
+        row = Adw.ActionRow(title="FreeSync", subtitle="Change this in the monitor's own menu")
+        state = Gtk.Label()
+        row.add_suffix(state)
+        return self.register(ddc.FREESYNC, row, lambda value, _: state.set_text("On" if value else "Off"))
 
     def mute_row(self):
         row = Adw.ActionRow(title="Mute")
@@ -139,6 +159,10 @@ class Window(Adw.ApplicationWindow):
         self.send(ddc.PICTURE_MODE, value)
         # Every mode keeps its own brightness, colours and so on.
         self.worker.refresh(code for code in self.rows if code != ddc.PICTURE_MODE)
+
+    def pick_response(self, row, value, _name):
+        row.current = value
+        self.send(ddc.RESPONSE_TIME, value)
 
     def pick_preset(self, row, value, _name):
         row.current = value
