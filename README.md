@@ -30,6 +30,19 @@ It needs Ubuntu 22.04 or newer, or Debian 12 or newer.
 To update, run `git pull` and `./install.sh` again. To remove it, run
 `sudo apt remove lg-monitor-control`.
 
+## Top bar menu
+
+<img src="docs/screenshot-top-bar.png" width="232" alt="The top bar menu, with the monitor's name, a brightness slider, Settings and Reload">
+
+Puts a brightness slider in the GNOME top bar. Settings opens the app, and Reload
+reads the brightness again. It needs GNOME 42, the version in Ubuntu 22.04.
+
+The app installs it turned off. Log out and in once after installing, then run:
+
+    gnome-extensions enable lg-monitor-control@sunil-9.github.io
+
+Use `disable` in place of `enable` to take it away again.
+
 ## Command line
 
 Useful for keyboard shortcuts:

@@ -66,6 +66,7 @@ class Window(Adw.ApplicationWindow):
         self.worker = ddc.Worker(on_ui(self.got_value), on_ui(self.got_error), on_ui(self.got_monitor))
         self.worker.start()
         self.reload()
+        self.connect("notify::is-active", self.focus_changed)
 
     # Building the rows
 
@@ -153,6 +154,11 @@ class Window(Adw.ApplicationWindow):
     def reload(self):
         self.stack.set_visible_child_name("controls")
         self.worker.refresh(self.rows)
+
+    def focus_changed(self, *_):
+        # The top bar menu may have changed the brightness.
+        if self.is_active() and self.rows[ddc.BRIGHTNESS].get_sensitive():
+            self.worker.refresh([ddc.BRIGHTNESS])
 
     def pick_mode(self, row, value, _name):
         row.current = value

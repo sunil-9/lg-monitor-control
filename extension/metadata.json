@@ -1,0 +1,7 @@
+{
+  "uuid": "lg-monitor-control@sunil-9.github.io",
+  "name": "Monitor Control",
+  "description": "Monitor brightness in the top bar, and a way to open Monitor Control.",
+  "url": "https://github.com/sunil-9/lg-monitor-control",
+  "shell-version": ["42"]
+}
